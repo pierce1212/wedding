@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>见字如面</title>
+<style>
+  :root {
+    --paper: #fbfaf7;
+    --ink: #2b2a28;
+    --soft: #8d8983;
+    --line: #d9d5ce;
+    --red: #a8322d;
+    --song: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+    --en: "Cormorant Garamond", "Didot", "Bodoni MT", Georgia, "Times New Roman", serif;
+    --vh: 1vh;
+  }
+  @supports (height: 100svh) { :root { --vh: 1svh; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: #e9e7e2; color: var(--ink); font-family: var(--song); font-weight: 400; -webkit-font-smoothing: antialiased; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.8) brightness(1.05) contrast(.96); }
+  .page { position: relative; max-width: 480px; margin: 0 auto; background: var(--paper); overflow-x: clip; }
+  .cap { font-family: var(--en); font-size: 10px; letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--soft); }
+  .v { writing-mode: vertical-rl; -webkit-writing-mode: vertical-rl; }
+
+  /* 渐显：由虚到实 */
+  .rv { opacity: 0; filter: blur(10px); transform: translateY(18px); transition: opacity 1.5s ease, filter 1.5s ease, transform 1.5s ease; }
+  .rv.in { opacity: 1; filter: none; transform: none; }
+  .rv.d1 { transition-delay: .25s; } .rv.d2 { transition-delay: .5s; } .rv.d3 { transition-delay: .75s; }
+
+  /* 音乐 */
+  .music { position: fixed; z-index: 20; top: 16px; right: max(16px, calc(50vw - 240px + 16px)); width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--ink); background: rgba(251,250,247,.7); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+  .music svg { width: 14px; height: 14px; }
+  .music.playing { animation: spin 6s linear infinite; }
+  .music:not(.playing)::after { content: ""; position: absolute; width: 24px; height: 1px; background: var(--ink); transform: rotate(-45deg); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 倒影 */
+  .mirror { position: relative; --a: 0.8; --h: .32; }
+  .mirror .ph { aspect-ratio: var(--a); overflow: hidden; }
+  .mirror .water { height: 1px; background: linear-gradient(90deg, transparent, #b9b5ad 15%, #b9b5ad 85%, transparent); margin: 0 -14px; position: relative; z-index: 2; }
+  .mirror .refl { position: relative; aspect-ratio: calc(var(--a) / var(--h)); overflow: hidden; transform: scaleY(-1); opacity: .5;
+    -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 92%); mask-image: linear-gradient(to top, #000 0%, transparent 92%); filter: url(#ripple); }
+  .mirror .refl img { position: absolute; left: 0; bottom: 0; height: calc(100% / var(--h)); }
+
+  /* ---------- 封面 ---------- */
+  .cover { position: relative; height: calc(var(--vh) * 100); min-height: 640px; display: flex; flex-direction: column; align-items: center; padding: 34px 0 26px; overflow: hidden; }
+  .cover .cap b { display: block; font-weight: 400; margin-top: 7px; letter-spacing: .3em; }
+  .cover .dot { width: 3px; height: 3px; background: var(--red); transform: rotate(45deg); margin-top: 12px; }
+  .cover .stage { position: relative; width: 100%; margin: auto 0; padding: 0 78px 0 30px; }
+  .cover .mirror { --a: 0.74; --h: .3;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%); }
+  .cover .mirror .ph { -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%); mask-image: linear-gradient(to bottom, transparent 0%, #000 22%); }
+  .cover .mirror img { object-position: 50% 100%; filter: saturate(.75) brightness(1.16) contrast(.95); }
+  .cover .title { position: absolute; top: 8%; right: 26px; font-size: 26px; letter-spacing: .5em; line-height: 1.5; white-space: nowrap; }
+  .cover .title small { font-size: 11px; letter-spacing: .5em; color: var(--soft); margin-top: 1.4em; }
+  .cover .thread0 { position: absolute; right: 44px; bottom: 4%; width: 1px; height: 26%; background: var(--red); transform-origin: top; }
+  .cover .foot { text-align: center; }
+  .cover .foot .date { font-family: var(--en); font-size: 15px; letter-spacing: .5em; text-indent: .5em; }
+  .cover .foot .down { width: 1px; height: 30px; margin: 12px auto 0; background: linear-gradient(var(--ink), transparent); animation: down 2.4s ease-in-out infinite; transform-origin: top; }
+  @keyframes down { 0% { transform: scaleY(0); opacity: 1; } 60% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+  body.ready .cover .a1 { animation: mist 2.2s ease .2s both; }
+  body.ready .cover .a2 { animation: mist 2.6s ease .7s both; }
+  body.ready .cover .a3 { animation: mist 2.2s ease 1.5s both; }
+  body.ready .cover .thread0 { animation: grow 2s ease 1.2s both; }
+  @keyframes mist { from { opacity: 0; filter: blur(16px); transform: scale(1.04); } }
+  @keyframes grow { from { transform: scaleY(0); } }
+
+  /* ---------- 红线 ---------- */
+  .thread { position: absolute; left: 0; width: 100%; height: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .thread svg { display: block; width: 100%; }
+  .thread path { fill: none; stroke: var(--red); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .75; }
+  section { position: relative; z-index: 1; }
+  .ph-wrap { position: relative; z-index: 1; background: var(--paper); }
+
+  /* ---------- 邀请 ---------- */
+  .invite { padding: 110px 0 120px; display: flex; flex-direction: column; align-items: center; }
+  .poem { height: 400px; font-size: 17px; letter-spacing: .55em; line-height: 2.9; background: var(--paper); padding: 10px 4px; }
+  .poem p { white-space: nowrap; }
+  .poem .hi { color: var(--red); }
+  .poem .sm { font-size: 12px; color: var(--soft); letter-spacing: .6em; }
+  .invite .cap { margin-bottom: 44px; }
+
+  /* ---------- 相册 ---------- */
+  .vol { padding: 30px 0 110px; }
+  .vol-head { display: flex; align-items: flex-start; gap: 16px; padding: 0 34px; margin-bottom: 40px; }
+  .vol-head .no { font-size: 13px; letter-spacing: .5em; color: var(--red); height: 5.2em; }
+  .vol-head .name { font-size: 30px; letter-spacing: .3em; line-height: 1.2; background: var(--paper); }
+  .vol-head .en { font-family: var(--en); font-style: italic; font-size: 13px; color: var(--soft); margin-top: 8px; letter-spacing: .08em; }
+  .wide { margin: 0 34px; }
+  .wide.right { margin: 0 0 0 86px; }
+  .wide.left { margin: 0 86px 0 0; }
+  .bleed .ph { aspect-ratio: 3 / 2; overflow: hidden; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 34px; margin-top: 60px; align-items: start; }
+  .duo .ph { aspect-ratio: 2 / 3; overflow: hidden; }
+  .duo > :nth-child(2) { margin-top: 54px; }
+  .verse { margin: 64px auto 0; width: max-content; max-width: 80%; text-align: center; font-size: 15px; letter-spacing: .32em; text-indent: .32em; line-height: 2.5; color: #55524d; background: var(--paper); padding: 6px 10px; }
+  .mt { margin-top: 60px; }
+
+  /* ---------- 婚礼信息 ---------- */
+  .info { padding: 60px 34px 110px; text-align: center; }
+  .info .frame { position: relative; z-index: 1; background: var(--paper); border: 1px solid var(--line); padding: 46px 20px 40px; margin-top: 60px; }
+  .info .frame::before { content: ""; position: absolute; inset: 5px; border: 1px solid var(--line); pointer-events: none; }
+  .info .date { font-family: var(--en); font-size: 44px; font-weight: 300; letter-spacing: .12em; line-height: 1.1; margin-top: 18px; }
+  .info .date i { font-style: normal; color: var(--red); margin: 0 .1em; }
+  .info .when { font-size: 15px; letter-spacing: .3em; text-indent: .3em; margin-top: 14px; }
+  .info .lunar { font-size: 12px; letter-spacing: .3em; text-indent: .3em; color: var(--soft); margin-top: 6px; }
+  .info .rule { width: 1px; height: 34px; background: var(--red); margin: 26px auto; }
+  .info .venue { font-size: 22px; letter-spacing: .26em; text-indent: .26em; }
+  .info .addr { font-size: 12px; letter-spacing: .2em; text-indent: .2em; color: var(--soft); margin-top: 8px; }
+  .cd { display: flex; justify-content: center; gap: 22px; margin-top: 34px; }
+  .cd b { display: block; font-family: var(--en); font-weight: 300; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .cd span { font-size: 10px; letter-spacing: .3em; text-indent: .3em; color: var(--soft); }
+  .go { display: inline-block; margin-top: 34px; padding: 11px 30px; border: 1px solid var(--ink); color: var(--ink); text-decoration: none; font-size: 13px; letter-spacing: .5em; text-indent: .5em; }
+
+  /* ---------- 落款 ---------- */
+  .end { padding: 20px 0 110px; display: flex; flex-direction: column; align-items: center; }
+  .end .gh { font-size: 34px; letter-spacing: .6em; white-space: nowrap; background: var(--paper); padding: 14px 0 0; }
+  .end .names { margin-top: 30px; font-size: 14px; letter-spacing: .4em; text-indent: .4em; color: #55524d; background: var(--paper); padding: 6px 12px; }
+  .seal { width: 54px; height: 54px; margin-top: 26px; color: var(--red); }
+  .seal.rv { transform: scale(1.6) rotate(8deg); transition: opacity .5s ease, transform .5s cubic-bezier(.2,1.4,.4,1), filter .5s ease; }
+  .seal.rv.in { transform: rotate(-4deg); }
+  .end .cap { margin-top: 36px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .rv { opacity: 1; filter: none; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <filter id="ripple" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.09" numOctaves="1" seed="3">
+      <animate attributeName="baseFrequency" dur="10s" values="0.008 0.09;0.012 0.13;0.008 0.09" repeatCount="indefinite"/>
+    </feTurbulence>
+    <feDisplacementMap in="SourceGraphic" scale="10"/>
+    <feGaussianBlur stdDeviation="0.6"/>
+  </filter>
+</svg>
+
+<button class="music" id="musicBtn" aria-label="背景音乐开关">
+  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3v10.55A4 4 0 1 0 11 17V7h6V3H9z"/></svg>
+</button>
+<audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+
+<div class="page" id="page">
+
+  <!-- 封面 -->
+  <header class="cover">
+    <p class="cap a1">Zhou Peng &amp; Zhang Rongxin<b>A Wedding Tale</b></p>
+    <span class="dot a1"></span>
+    <div class="stage">
+      <span class="thread0"></span>
+      <p class="title v a3">我们结婚了<small>见字如面</small></p>
+      <figure class="mirror a2">
+        <div class="ph"><img src="images/12.jpg" alt=""></div>
+        <div class="water"></div>
+        <div class="refl"><img src="images/12.jpg" alt="" style="object-position:50% 100%"></div>
+      </figure>
+    </div>
+    <div class="foot a3">
+      <p class="date" data-bind="dateDots"></p>
+      <div class="down"></div>
+    </div>
+  </header>
+
+  <!-- 红线：随滚动一路画下去 -->
+  <div class="thread" id="thread"><svg id="threadSvg" viewBox="0 0 100 1000" preserveAspectRatio="none">
+    <path d="M88 0 C 88 40, 50 30, 50 70 S 92 110, 90 170 S 8 250, 10 330 S 92 400, 90 480 S 8 560, 10 640 S 90 720, 88 800 S 50 880, 50 1000"/>
+  </svg></div>
+
+  <!-- 邀请 -->
+  <section class="invite">
+    <p class="cap rv">Invitation</p>
+    <div class="poem v rv d1">
+      <p>见字如面　<span class="sm">展信安</span></p>
+      <p>二〇二七年<span class="hi">元旦</span></p>
+      <p>我们将举行婚礼</p>
+      <p>备下薄酒　与一席晚风</p>
+      <p>盼您拨冗　前来小坐</p>
+      <p class="sm" style="padding-top: 9em"><span data-bind="groom"></span>　<span data-bind="bride"></span>　敬邀</p>
+    </div>
+  </section>
+
+  <!-- 卷一 -->
+  <section class="vol">
+    <div class="vol-head rv">
+      <p class="no v">卷一</p>
+      <div><p class="name">街　角</p><p class="en">where the wind comes from</p></div>
+    </div>
+    <figure class="mirror wide right rv ph-wrap" style="--a: .8">
+      <div class="ph"><img src="images/4.jpg" alt="" loading="lazy" style="object-position: 45% 40%"></div>
+      <div class="water"></div>
+      <div class="refl"><img src="images/4.jpg" alt="" loading="lazy" style="object-position: 45% 40%"></div>
+    </figure>
+    <div class="duo">
+      <div class="ph rv ph-wrap"><img src="images/1.jpg" alt="" loading="lazy"></div>
+      <div class="ph rv d1 ph-wrap"><img src="images/3.jpg" alt="" loading="lazy"></div>
+    </div>
+    <p class="verse rv">风从街角来<br>你从人海来</p>
+  </section>
+
+  <!-- 卷二 -->
+  <section class="vol">
+    <div class="vol-head rv">
+      <p class="no v">卷二</p>
+      <div><p class="name">旧　影</p><p class="en">frames of an old film</p></div>
+    </div>
+    <figure class="bleed rv ph-wrap"><div class="ph"><img src="images/2.jpg" alt="" loading="lazy"></div></figure>
+    <div class="duo">
+      <div class="ph rv ph-wrap"><img src="images/6.jpg" alt="" loading="lazy" style="object-position: 50% 30%"></div>
+      <div class="ph rv d1 ph-wrap"><img src="images/7.jpg" alt="" loading="lazy"></div>
+    </div>
+    <figure class="bleed wide left rv mt ph-wrap"><div class="ph" style="aspect-ratio: 27 / 20"><img src="images/5.jpg" alt="" loading="lazy"></div></figure>
+    <p class="verse rv">日子像一卷旧胶片<br>每一格里都有你</p>
+  </section>
+
+  <!-- 卷三 -->
+  <section class="vol">
+    <div class="vol-head rv">
+      <p class="no v">卷三</p>
+      <div><p class="name">花　间</p><p class="en">among the flowers</p></div>
+    </div>
+    <figure class="mirror wide left rv ph-wrap" style="--a: .8">
+      <div class="ph"><img src="images/10.jpg" alt="" loading="lazy" style="object-position: 45% 30%"></div>
+      <div class="water"></div>
+      <div class="refl"><img src="images/10.jpg" alt="" loading="lazy" style="object-position: 45% 30%"></div>
+    </figure>
+    <div class="duo">
+      <div class="ph rv ph-wrap"><img src="images/9.jpg" alt="" loading="lazy" style="object-position: 50% 30%"></div>
+      <div class="ph rv d1 ph-wrap"><img src="images/8.jpg" alt="" loading="lazy"></div>
+    </div>
+    <p class="verse rv">花会谢，光会暗<br>所以趁现在，好好看你</p>
+  </section>
+
+  <!-- 婚礼信息 -->
+  <section class="info">
+    <figure class="mirror rv ph-wrap" style="--a: .8; --h: .26; margin: 0 26px">
+      <div class="ph"><img src="images/11.jpg" alt="" loading="lazy" style="object-position: 50% 20%"></div>
+      <div class="water"></div>
+      <div class="refl"><img src="images/11.jpg" alt="" loading="lazy" style="object-position: 50% 20%"></div>
+    </figure>
+    <div class="frame rv">
+      <p class="cap">Save the date</p>
+      <p class="date"><span data-bind="y"></span><i>·</i><span data-bind="m"></span><i>·</i><span data-bind="d"></span></p>
+      <p class="when" data-bind="when"></p>
+      <p class="lunar" data-bind="lunar"></p>
+      <div class="rule"></div>
+      <p class="venue" data-bind="venue"></p>
+      <p class="addr" data-bind="address"></p>
+      <div class="cd">
+        <div><b id="cd-d">0</b><span>天</span></div>
+        <div><b id="cd-h">00</b><span>时</span></div>
+        <div><b id="cd-m">00</b><span>分</span></div>
+        <div><b id="cd-s">00</b><span>秒</span></div>
+      </div>
+      <a class="go" id="navBtn" href="#" target="_blank" rel="noopener">导航前往</a>
+    </div>
+  </section>
+
+  <!-- 落款 -->
+  <section class="end" id="end">
+    <p class="gh v rv">恭候</p>
+    <p class="names rv d1"><span data-bind="groom"></span> · <span data-bind="bride"></span></p>
+    <svg class="seal rv d2" viewBox="0 0 60 60">
+      <rect x="3" y="3" width="54" height="54" rx="5" fill="currentColor"/>
+      <rect x="7" y="7" width="46" height="46" rx="2" fill="none" stroke="#fbfaf7" stroke-width="1"/>
+      <text x="30" y="43" text-anchor="middle" font-size="34" fill="#fbfaf7" font-family="Songti SC, STSong, SimSun, serif">囍</text>
+    </svg>
+    <p class="cap rv d3">With love · <span data-bind="dateDots"></span></p>
+  </section>
+
+</div>
+
+<script>
+/* ============ 在这里修改婚礼信息 ============ */
+const WEDDING = {
+  groom: "周鹏",
+  bride: "张荣芯",
+  date: "2027-01-01",
+  time: "19:00",
+  lunar: "农历丙午年冬月廿四",
+  venue: "项家庄茗宴楼",
+  address: "洪泽湖东路3号"
+};
+/* ========================================== */
+
+const pad = n => String(n).padStart(2, "0");
+const [yy, mm, dd] = WEDDING.date.split("-");
+const target = new Date(`${WEDDING.date}T${WEDDING.time || "00:00"}:00+08:00`);
+const weekday = "日一二三四五六"[new Date(Date.UTC(+yy, mm - 1, +dd)).getUTCDay()];
+const text = {
+  groom: WEDDING.groom, bride: WEDDING.bride,
+  dateDots: `${yy} . ${mm} . ${dd}`, y: yy, m: mm, d: dd,
+  when: `星期${weekday}　${WEDDING.time} 开席`,
+  lunar: WEDDING.lunar, venue: WEDDING.venue, address: WEDDING.address
+};
+document.querySelectorAll("[data-bind]").forEach(el => { el.textContent = text[el.dataset.bind]; });
+document.title = `见字如面｜${WEDDING.groom} & ${WEDDING.bride}`;
+document.getElementById("navBtn").href = "https://uri.amap.com/search?keyword=" + encodeURIComponent(WEDDING.venue);
+requestAnimationFrame(() => document.body.classList.add("ready"));
+
+/* 倒计时 */
+function tick() {
+  const s = Math.max(0, Math.floor((target - Date.now()) / 1000));
+  document.getElementById("cd-d").textContent = Math.floor(s / 86400);
+  document.getElementById("cd-h").textContent = pad(Math.floor(s % 86400 / 3600));
+  document.getElementById("cd-m").textContent = pad(Math.floor(s % 3600 / 60));
+  document.getElementById("cd-s").textContent = pad(s % 60);
+}
+tick(); setInterval(tick, 1000);
+
+/* 渐显 */
+const io = new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+}, { threshold: 0.18 });
+document.querySelectorAll(".rv").forEach(el => io.observe(el));
+
+/* 红线：从封面底部一直画到落款的印章 */
+const page = document.getElementById("page"), thread = document.getElementById("thread"), tsvg = document.getElementById("threadSvg");
+const cover = document.querySelector(".cover"), seal = document.querySelector(".seal");
+let tTop = 0, tH = 1;
+function layout() {
+  const pr = page.getBoundingClientRect();
+  tTop = cover.offsetHeight - 10;
+  tH = (seal.getBoundingClientRect().top - pr.top) - tTop;
+  thread.style.top = tTop + "px"; tsvg.style.height = tH + "px";
+  draw();
+}
+function draw() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { thread.style.height = tH + "px"; return; }
+  const y = scrollY + innerHeight * 0.74 - (page.offsetTop + tTop);
+  thread.style.height = Math.min(tH, Math.max(0, y)) + "px";
+}
+let busy = false;
+addEventListener("scroll", () => { if (!busy) { busy = true; requestAnimationFrame(() => { draw(); busy = false; }); } }, { passive: true });
+addEventListener("resize", layout); addEventListener("load", layout); layout();
+
+/* 背景音乐 */
+const bgm = document.getElementById("bgm"), btn = document.getElementById("musicBtn");
+let userPaused = false;
+const sync = () => btn.classList.toggle("playing", !bgm.paused);
+bgm.addEventListener("play", sync); bgm.addEventListener("pause", sync);
+const tryPlay = () => { if (!userPaused && bgm.paused) bgm.play().catch(() => {}); };
+btn.addEventListener("click", e => {
+  e.stopPropagation();
+  if (bgm.paused) { userPaused = false; bgm.play().catch(() => {}); } else { userPaused = true; bgm.pause(); }
+});
+document.addEventListener("WeixinJSBridgeReady", tryPlay);
+["touchstart", "click"].forEach(ev => document.addEventListener(ev, tryPlay, { once: true }));
+tryPlay();
+</script>
+</body>
+</html>
