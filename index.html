@@ -285,7 +285,7 @@ const WEDDING = {
   time: "19:00",
   lunar: "农历丙午年冬月廿四",
   venue: "项家庄茗宴楼",
-  address: "洪泽湖东路3号"
+  address: "宿迁市宿豫区洪泽湖东路3号"
 };
 /* ========================================== */
 
@@ -301,7 +301,7 @@ const text = {
 };
 document.querySelectorAll("[data-bind]").forEach(el => { el.textContent = text[el.dataset.bind]; });
 document.title = `见字如面｜${WEDDING.groom} & ${WEDDING.bride}`;
-document.getElementById("navBtn").href = "https://uri.amap.com/search?keyword=" + encodeURIComponent(WEDDING.venue);
+document.getElementById("navBtn").href = "https://uri.amap.com/search?keyword=" + encodeURIComponent("宿迁市宿豫区" + WEDDING.venue);
 requestAnimationFrame(() => document.body.classList.add("ready"));
 
 /* 倒计时 */
